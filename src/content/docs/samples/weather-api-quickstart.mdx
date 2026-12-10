@@ -1,0 +1,301 @@
+---
+title: "Quickstart: Get a 7-day forecast from the National Weather Service API"
+description: Make your first two calls to the free, keyless National Weather Service API and print a 7-day forecast for Knoxville, Tennessee.
+sidebar:
+  label: NWS weather API quickstart
+---
+
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+{/* TODO (Amanda): Read the context note below and adjust the wording so it sounds like you. */}
+
+:::note[About this sample]
+- **Audience:** Developers who have never used the National Weather Service (NWS) API.
+- **My role:** Sole author. I planned, wrote, tested, and published this page.
+- **Tools:** Markdown and MDX, Astro Starlight, Git and GitHub, Netlify.
+- **Status:** An independent writing sample. The National Weather Service did not review or endorse it.
+:::
+
+In about five minutes, you'll turn a latitude and longitude into a 7-day forecast for Knoxville, Tennessee. You need no account and no API key.
+
+## Before you start
+
+You need:
+
+- A terminal with `curl`, or Python 3 with the `requests` library (`pip install requests`).
+- An internet connection. The API serves U.S. locations only.
+
+:::tip[No terminal? Use your browser.]
+Paste [https://api.weather.gov/points/35.9606,-83.9207](https://api.weather.gov/points/35.9606,-83.9207) into your browser's address bar. Browsers send the required `User-Agent` header for you, so you see the raw JSON right away.
+:::
+
+## How the API thinks about location
+
+The NWS API trips up most newcomers in the same spot: **you can't ask for a forecast by latitude and longitude directly.**
+
+NWS forecasters build forecasts on a grid. Each local forecast office owns a patch of grid squares that are about 2.5 kilometers on a side. To get a forecast, you first ask the API which office and grid square cover your location, and then you ask that grid square for its forecast.
+
+That means every forecast takes two calls:
+
+| Call | Endpoint | You send | You get back |
+| --- | --- | --- | --- |
+| 1 | `/points/{lat},{lon}` | A latitude and longitude | The office ID, the grid coordinates, and a ready-made forecast URL |
+| 2 | `/gridpoints/{office}/{x},{y}/forecast` | The forecast URL from call 1 | Fourteen 12-hour forecast periods |
+
+You never need to build the second URL by hand. Call 1 hands it to you.
+
+## Get the forecast
+
+<Steps>
+
+1. **Identify your app with a `User-Agent` header.**
+
+    The NWS API doesn't use API keys. Instead, it requires a `User-Agent` header that names your app and gives a way to contact you. Requests without one get an `HTTP 403 Access Denied` error.
+
+    The NWS documentation suggests this format:
+
+    ```text
+    User-Agent: (myweatherapp.com, contact@myweatherapp.com)
+    ```
+
+    Swap in your own app name and email address in the examples that follow.
+
+2. **Look up the grid for your location.**
+
+    Send Knoxville's latitude and longitude to the `/points` endpoint. Put latitude first, and round each value to four decimal places.
+
+    <Tabs syncKey="lang">
+    <TabItem label="curl">
+
+    ```sh
+    curl -H "User-Agent: (my-weather-app, you@example.com)" \
+      https://api.weather.gov/points/35.9606,-83.9207
+    ```
+
+    </TabItem>
+    <TabItem label="Python">
+
+    ```python
+    import requests
+
+    HEADERS = {"User-Agent": "(my-weather-app, you@example.com)"}
+
+    points = requests.get(
+        "https://api.weather.gov/points/35.9606,-83.9207",
+        headers=HEADERS,
+        timeout=10,
+    )
+    points.raise_for_status()
+    print(points.json()["properties"]["forecast"])
+    ```
+
+    </TabItem>
+    </Tabs>
+
+    The response is a big GeoJSON object. These are the fields that matter right now, trimmed from a real response:
+
+    ```json title="Response (trimmed)" {3-5,6}
+    {
+      "properties": {
+        "gridId": "MRX",
+        "gridX": 71,
+        "gridY": 51,
+        "forecast": "https://api.weather.gov/gridpoints/MRX/71,51/forecast",
+        "forecastHourly": "https://api.weather.gov/gridpoints/MRX/71,51/forecast/hourly",
+        "timeZone": "America/New_York",
+        "relativeLocation": {
+          "properties": { "city": "Knoxville", "state": "TN" }
+        }
+      }
+    }
+    ```
+
+    `MRX` is the NWS office in Morristown, Tennessee, which covers Knoxville. `71,51` is the grid square that contains your coordinates.
+
+3. **Request the forecast.**
+
+    Call the URL from the `forecast` field.
+
+    <Tabs syncKey="lang">
+    <TabItem label="curl">
+
+    ```sh
+    curl -H "User-Agent: (my-weather-app, you@example.com)" \
+      https://api.weather.gov/gridpoints/MRX/71,51/forecast
+    ```
+
+    </TabItem>
+    <TabItem label="Python">
+
+    ```python
+    forecast_url = points.json()["properties"]["forecast"]
+
+    forecast = requests.get(forecast_url, headers=HEADERS, timeout=10)
+    forecast.raise_for_status()
+    ```
+
+    </TabItem>
+    </Tabs>
+
+    The forecast lives in `properties.periods`, an array of 14 periods: a day and a night for each of the next seven days. Here's the first period from a real response:
+
+    ```json title="Response (trimmed)"
+    {
+      "number": 1,
+      "name": "This Afternoon",
+      "startTime": "2026-12-10T12:00:00-05:00",
+      "endTime": "2026-12-10T18:00:00-05:00",
+      "isDaytime": true,
+      "temperature": 52,
+      "temperatureUnit": "F",
+      "probabilityOfPrecipitation": { "unitCode": "wmoUnit:percent", "value": 64 },
+      "windSpeed": "5 to 10 mph",
+      "windDirection": "SW",
+      "shortForecast": "Light Rain Likely",
+      "detailedForecast": "Rain likely after 4pm. Mostly sunny, with a high near 52. Southwest wind 5 to 10 mph. Chance of precipitation is 60%. New rainfall amounts less than a tenth of an inch possible."
+    }
+    ```
+
+    :::note
+    Notice the two precipitation numbers. The `probabilityOfPrecipitation` field says 64, but the `detailedForecast` text says 60%. The text forecast rounds to the nearest 10 percent so it reads naturally. Use the numeric field when your code needs the exact value.
+    :::
+
+4. **Print a readable forecast.**
+
+    Loop over the periods and print the parts people care about.
+
+    <Tabs syncKey="lang">
+    <TabItem label="curl">
+
+    If you have [jq](https://jqlang.org/) installed, pipe the response through it:
+
+    ```sh
+    curl -s -H "User-Agent: (my-weather-app, you@example.com)" \
+      https://api.weather.gov/gridpoints/MRX/71,51/forecast \
+      | jq -r '.properties.periods[:4][] | "\(.name): \(.temperature)°\(.temperatureUnit), \(.shortForecast)"'
+    ```
+
+    </TabItem>
+    <TabItem label="Python">
+
+    ```python
+    for period in forecast.json()["properties"]["periods"][:4]:
+        print(f"{period['name']}: {period['temperature']}°{period['temperatureUnit']}, "
+              f"{period['shortForecast']}")
+    ```
+
+    </TabItem>
+    </Tabs>
+
+    You see something like this (the weather changes, so your output will too):
+
+    ```text
+    This Afternoon: 52°F, Light Rain Likely
+    Tonight: 36°F, Light Rain Likely
+    Friday: 46°F, Partly Sunny
+    Friday Night: 29°F, Mostly Clear
+    ```
+
+</Steps>
+
+That's it. You turned a pair of coordinates into a forecast with two calls and zero sign-ups.
+
+## The complete Python script
+
+```python title="forecast.py"
+import requests
+
+HEADERS = {"User-Agent": "(my-weather-app, you@example.com)"}
+
+# Step 1: turn a latitude and longitude into a forecast grid.
+points = requests.get(
+    "https://api.weather.gov/points/35.9606,-83.9207",
+    headers=HEADERS,
+    timeout=10,
+)
+points.raise_for_status()
+forecast_url = points.json()["properties"]["forecast"]
+
+# Step 2: ask that grid for its forecast.
+forecast = requests.get(forecast_url, headers=HEADERS, timeout=10)
+forecast.raise_for_status()
+
+for period in forecast.json()["properties"]["periods"][:4]:
+    print(f"{period['name']}: {period['temperature']}°{period['temperatureUnit']}, "
+          f"{period['shortForecast']}")
+```
+
+## Troubleshooting
+
+When something goes wrong, the API returns a JSON "problem" object with a `title` and a `detail` that usually tell you exactly what happened. These are the errors you're most likely to hit, all captured from real calls.
+
+### 403 Access Denied
+
+You get an HTML page, not JSON, that says **Access Denied**.
+
+**Cause:** Your request has no `User-Agent` header.
+
+**Fix:** Add the header from step 1. Some HTTP libraries send an empty or generic one by default, so set it explicitly.
+
+### 404 Data Unavailable For Requested Point
+
+```json
+{
+  "title": "Data Unavailable For Requested Point",
+  "status": 404,
+  "detail": "Unable to provide data for requested point -83.9207,35.9606"
+}
+```
+
+**Cause:** Either the location sits outside the United States, or you swapped latitude and longitude. The example above has longitude first.
+
+**Fix:** Put latitude first. A quick sanity check: every location in the contiguous United States has a positive latitude and a negative longitude.
+
+### 301 Adjusting Precision Of Point Coordinate
+
+```json
+{
+  "title": "Adjusting Precision Of Point Coordinate",
+  "status": 301,
+  "detail": "The precision of latitude/longitude points is limited for efficiency. The location attribute contains your request mapped to the nearest supported point. If your client supports it, you will be redirected."
+}
+```
+
+**Cause:** You sent more than four decimal places, such as `35.96061234`.
+
+**Fix:** Python's `requests` follows the redirect for you. With curl, add the `-L` flag, or round your coordinates to four decimal places.
+
+### 404 Gridpoint Does Not Exist
+
+```json
+{
+  "title": "Gridpoint Does Not Exist",
+  "status": 404,
+  "detail": "Requested gridpoint MRX:999,999 does not exist"
+}
+```
+
+**Cause:** You built a `/gridpoints` URL by hand and got the office or coordinates wrong.
+
+**Fix:** Don't build it by hand. Use the `forecast` URL from the `/points` response.
+
+### Rate limit errors
+
+The NWS doesn't publish its rate limit, but it describes the limit as generous for typical use. If you exceed it, wait about five seconds and retry.
+
+:::caution[Cache the grid lookup]
+Office and grid assignments rarely change, so you don't need to call `/points` before every forecast request. Store the `forecast` URL and refresh it occasionally, for example once a day. Your app gets faster, and you stay well under the rate limit.
+:::
+
+## Next steps
+
+- **Hour-by-hour forecasts:** Call the `forecastHourly` URL from the `/points` response instead of `forecast`.
+- **Weather alerts:** Try `https://api.weather.gov/alerts/active?area=TN` to see active watches and warnings for Tennessee.
+- **Current conditions:** Follow the `observationStations` URL to find nearby stations, then request `/stations/{stationId}/observations/latest`.
+- **Full reference:** Browse every endpoint in the [NWS API documentation](https://www.weather.gov/documentation/services-web-api).
+
+:::note[Heads up: API keys may arrive someday]
+The NWS documentation says the `User-Agent` requirement "will be replaced with an API key in the future." It gives no date. If that happens, I'll update this guide.
+:::
+
+{/* TODO (Amanda): Re-run the calls before you publish and refresh the sample responses if you want current dates. These were captured on December 10, 2026. */}
