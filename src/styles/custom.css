@@ -1,0 +1,36 @@
+/*
+  Calm custom palette: muted steel-blue accents on sage-green neutrals.
+  Starlight builds its whole look from these CSS variables.
+  Docs: https://starlight.astro.build/guides/css-and-tailwind/#theming
+*/
+
+/* Dark mode (the default) */
+:root {
+	--sl-color-accent-low: #1c3540;
+	--sl-color-accent: #4d8fa8;
+	--sl-color-accent-high: #b8dbe6;
+	--sl-color-white: #ffffff;
+	--sl-color-gray-1: #e4ede9;
+	--sl-color-gray-2: #c0d1ca;
+	--sl-color-gray-3: #8ba69c;
+	--sl-color-gray-4: #587269;
+	--sl-color-gray-5: #384b45;
+	--sl-color-gray-6: #22302c;
+	--sl-color-black: #172220;
+}
+
+/* Light mode */
+:root[data-theme='light'] {
+	--sl-color-accent-low: #cfe5ec;
+	--sl-color-accent: #2f6f85;
+	--sl-color-accent-high: #1a3d4a;
+	--sl-color-white: #16231f;
+	--sl-color-gray-1: #22342f;
+	--sl-color-gray-2: #34504a;
+	--sl-color-gray-3: #557570;
+	--sl-color-gray-4: #86a39b;
+	--sl-color-gray-5: #bfd3cb;
+	--sl-color-gray-6: #e5eeea;
+	--sl-color-gray-7: #f2f7f4;
+	--sl-color-black: #f9fbfa;
+}
