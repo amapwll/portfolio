@@ -1,5 +1,5 @@
 ---
-title: `Quick start: Get a 7-day forecast from the National Weather Service API`
+title: "Quick start: Get a 7-day forecast from the National Weather Service API"
 description: Make your first two calls to the free, keyless National Weather Service API and print a 7-day forecast for Knoxville, Tennessee.
 sidebar:
   label: NWS weather API quick start
@@ -62,29 +62,29 @@ You never need to create the second URL. The first call gives it to you.
 
     Send Knoxville's latitude and longitude to the `/points` endpoint. Enter the latitude first and round each value to four decimal places.
 
-    <Tabs syncKey=`lang`>
-    <TabItem label=`curl`>
+    <Tabs syncKey="lang">
+    <TabItem label="curl">
 
     ```sh
-    curl -H `User-Agent: (my-weather-app, you@example.com)` \
+    curl -H "User-Agent: (my-weather-app, you@example.com)" \
       https://api.weather.gov/points/35.9606,-83.9207
     ```
 
     </TabItem>
-    <TabItem label=`Python`>
+    <TabItem label="Python">
 
     ```python
     import requests
 
-    HEADERS = {`User-Agent`: `(my-weather-app, you@example.com)`}
+    HEADERS = {"User-Agent": "(my-weather-app, you@example.com)"}
 
     points = requests.get(
-        `https://api.weather.gov/points/35.9606,-83.9207`,
+        "https://api.weather.gov/points/35.9606,-83.9207",
         headers=HEADERS,
         timeout=10,
     )
     points.raise_for_status()
-    print(points.json()[`properties`][`forecast`])
+    print(points.json()["properties"]["forecast"])
     ```
 
     </TabItem>
@@ -92,17 +92,17 @@ You never need to create the second URL. The first call gives it to you.
 
     The response is a big GeoJSON object. These are the fields that matter right now, trimmed from a real response:
 
-    ```json title=`Response (trimmed)` {3-5,6}
+    ```json title="Response (trimmed)" {3-5,6}
     {
-      `properties`: {
-        `gridId`: `MRX`,
-        `gridX`: 71,
-        `gridY`: 51,
-        `forecast`: `https://api.weather.gov/gridpoints/MRX/71,51/forecast`,
-        `forecastHourly`: `https://api.weather.gov/gridpoints/MRX/71,51/forecast/hourly`,
-        `timeZone`: `America/New_York`,
-        `relativeLocation`: {
-          `properties`: { `city`: `Knoxville`, `state`: `TN` }
+      "properties": {
+        "gridId": "MRX",
+        "gridX": 71,
+        "gridY": 51,
+        "forecast": "https://api.weather.gov/gridpoints/MRX/71,51/forecast",
+        "forecastHourly": "https://api.weather.gov/gridpoints/MRX/71,51/forecast/hourly",
+        "timeZone": "America/New_York",
+        "relativeLocation": {
+          "properties": { "city": "Knoxville", "state": "TN" }
         }
       }
     }
@@ -114,19 +114,19 @@ You never need to create the second URL. The first call gives it to you.
 
     Call the URL from the `forecast` field.
 
-    <Tabs syncKey=`lang`>
-    <TabItem label=`curl`>
+    <Tabs syncKey="lang">
+    <TabItem label="curl">
 
     ```sh
-    curl -H `User-Agent: (my-weather-app, you@example.com)` \
+    curl -H "User-Agent: (my-weather-app, you@example.com)" \
       https://api.weather.gov/gridpoints/MRX/71,51/forecast
     ```
 
     </TabItem>
-    <TabItem label=`Python`>
+    <TabItem label="Python">
 
     ```python
-    forecast_url = points.json()[`properties`][`forecast`]
+    forecast_url = points.json()["properties"]["forecast"]
 
     forecast = requests.get(forecast_url, headers=HEADERS, timeout=10)
     forecast.raise_for_status()
@@ -137,20 +137,20 @@ You never need to create the second URL. The first call gives it to you.
 
     The forecast lives in `properties.periods`, an array of 14 periods, which is a day and a night for each of the next seven days. Here's the first period from a real response:
 
-    ```json title=`Response (trimmed)`
+    ```json title="Response (trimmed)"
     {
-      `number`: 1,
-      `name`: `This Afternoon`,
-      `startTime`: `2026-12-10T12:00:00-05:00`,
-      `endTime`: `2026-12-10T18:00:00-05:00`,
-      `isDaytime`: true,
-      `temperature`: 52,
-      `temperatureUnit`: `F`,
-      `probabilityOfPrecipitation`: { `unitCode`: `wmoUnit:percent`, `value`: 64 },
-      `windSpeed`: `5 to 10 mph`,
-      `windDirection`: `SW`,
-      `shortForecast`: `Light Rain Likely`,
-      `detailedForecast`: `Rain likely after 4pm. Mostly sunny, with a high near 52. Southwest wind 5 to 10 mph. Chance of precipitation is 60%. New rainfall amounts less than a tenth of an inch possible.`
+      "number": 1,
+      "name": "This Afternoon",
+      "startTime": "2026-12-10T12:00:00-05:00",
+      "endTime": "2026-12-10T18:00:00-05:00",
+      "isDaytime": true,
+      "temperature": 52,
+      "temperatureUnit": "F",
+      "probabilityOfPrecipitation": { "unitCode": "wmoUnit:percent", "value": 64 },
+      "windSpeed": "5 to 10 mph",
+      "windDirection": "SW",
+      "shortForecast": "Light Rain Likely",
+      "detailedForecast": "Rain likely after 4pm. Mostly sunny, with a high near 52. Southwest wind 5 to 10 mph. Chance of precipitation is 60%. New rainfall amounts less than a tenth of an inch possible."
     }
     ```
 
@@ -162,24 +162,24 @@ You never need to create the second URL. The first call gives it to you.
 
     For each forecast period, print its name, temperature, and a short forecast.
 
-    <Tabs syncKey=`lang`>
-    <TabItem label=`curl`>
+    <Tabs syncKey="lang">
+    <TabItem label="curl">
 
     If you have [jq](https://jqlang.org/) installed, use it to make the response easier to read:
 
     ```sh
-    curl -s -H `User-Agent: (my-weather-app, you@example.com)` \
+    curl -s -H "User-Agent: (my-weather-app, you@example.com)" \
       https://api.weather.gov/gridpoints/MRX/71,51/forecast \
-      | jq -r '.properties.periods[:4][] | `\(.name): \(.temperature)°\(.temperatureUnit), \(.shortForecast)`'
+      | jq -r '.properties.periods[:4][] | "\(.name): \(.temperature)°\(.temperatureUnit), \(.shortForecast)"'
     ```
 
     </TabItem>
-    <TabItem label=`Python`>
+    <TabItem label="Python">
 
     ```python
-    for period in forecast.json()[`properties`][`periods`][:4]:
-        print(f`{period['name']}: {period['temperature']}°{period['temperatureUnit']}, `
-              f`{period['shortForecast']}`)
+    for period in forecast.json()["properties"]["periods"][:4]:
+        print(f"{period['name']}: {period['temperature']}°{period['temperatureUnit']}, "
+              f"{period['shortForecast']}")
     ```
 
     </TabItem>
@@ -200,32 +200,32 @@ That's it. You turned a pair of location coordinates into a forecast with two ca
 
 ## The complete Python script
 
-```python title=`forecast.py`
+```python title="forecast.py"
 import requests
 
-HEADERS = {`User-Agent`: `(my-weather-app, you@example.com)`}
+HEADERS = {"User-Agent": "(my-weather-app, you@example.com)"}
 
 # Step 1: turn a latitude and longitude into a forecast grid.
 points = requests.get(
-    `https://api.weather.gov/points/35.9606,-83.9207`,
+    "https://api.weather.gov/points/35.9606,-83.9207",
     headers=HEADERS,
     timeout=10,
 )
 points.raise_for_status()
-forecast_url = points.json()[`properties`][`forecast`]
+forecast_url = points.json()["properties"]["forecast"]
 
 # Step 2: ask that grid for its forecast.
 forecast = requests.get(forecast_url, headers=HEADERS, timeout=10)
 forecast.raise_for_status()
 
-for period in forecast.json()[`properties`][`periods`][:4]:
-    print(f`{period['name']}: {period['temperature']}°{period['temperatureUnit']}, `
-          f`{period['shortForecast']}`)
+for period in forecast.json()["properties"]["periods"][:4]:
+    print(f"{period['name']}: {period['temperature']}°{period['temperatureUnit']}, "
+          f"{period['shortForecast']}")
 ```
 
 ## Troubleshooting
 
-When something goes wrong, the API returns a JSON `problem` object with a `title` and a `detail` that usually tell you exactly what happened. These are the errors you're most likely to hit, all captured from real calls.
+When something goes wrong, the API returns a JSON "problem" object with a `title` and a `detail` that usually tell you exactly what happened. These are the errors you're most likely to hit, all captured from real calls.
 
 ### 403 Access Denied
 
@@ -239,9 +239,9 @@ You get an HTML page, not JSON, that says **Access Denied**.
 
 ```json
 {
-  `title`: `Data Unavailable For Requested Point`,
-  `status`: 404,
-  `detail`: `Unable to provide data for requested point -83.9207,35.9606`
+  "title": "Data Unavailable For Requested Point",
+  "status": 404,
+  "detail": "Unable to provide data for requested point -83.9207,35.9606"
 }
 ```
 
@@ -253,9 +253,9 @@ You get an HTML page, not JSON, that says **Access Denied**.
 
 ```json
 {
-  `title`: `Adjusting Precision Of Point Coordinate`,
-  `status`: 301,
-  `detail`: `The precision of latitude/longitude points is limited for efficiency. The location attribute contains your request mapped to the nearest supported point. If your client supports it, you will be redirected.`
+  "title": "Adjusting Precision Of Point Coordinate",
+  "status": 301,
+  "detail": "The precision of latitude/longitude points is limited for efficiency. The location attribute contains your request mapped to the nearest supported point. If your client supports it, you will be redirected."
 }
 ```
 
@@ -267,9 +267,9 @@ You get an HTML page, not JSON, that says **Access Denied**.
 
 ```json
 {
-  `title`: `Gridpoint Does Not Exist`,
-  `status`: 404,
-  `detail`: `Requested gridpoint MRX:999,999 does not exist`
+  "title": "Gridpoint Does Not Exist",
+  "status": 404,
+  "detail": "Requested gridpoint MRX:999,999 does not exist"
 }
 ```
 
@@ -293,7 +293,7 @@ Office and grid assignments rarely change, so you don't need to call `/points` b
 - **Full reference:** Browse every endpoint in the [NWS API documentation](https://www.weather.gov/documentation/services-web-api).
 
 :::note[Heads up: API keys may arrive someday]
-The NWS documentation says the `User-Agent` requirement `will be replaced with an API key in the future.` It gives no date. If that happens, I'll update this guide.
+The NWS documentation says the `User-Agent` requirement "will be replaced with an API key in the future." It gives no date. If that happens, I'll update this guide.
 :::
 
 {/* TODO (Amanda): Re-run the calls before you publish and refresh the sample responses if you want current dates. These were captured on December 10, 2026. */}
